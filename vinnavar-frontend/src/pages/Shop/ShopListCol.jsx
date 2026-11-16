@@ -133,9 +133,8 @@ const ProductListCol = () => {
                         {dropdown.title} <i className="fa fa-chevron-down" />
                       </Link>
                       <div
-                        className={`collapse ${
-                          openDropdowns.includes(index) ? "show" : ""
-                        }`}
+                        className={`collapse ${openDropdowns.includes(index) ? "show" : ""
+                          }`}
                         id={`categoryFlush${index + 1}`}
                       >
                         <div>
