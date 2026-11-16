@@ -24,33 +24,91 @@ export const getImageUrl = (path) => {
     return `http://localhost:8087${path.startsWith("/") ? path : `/${path}`}`;
 };
 
+// In-memory cache and in-flight Promise de-duplication to eliminate duplicate network requests
+const apiCache = new Map();
+const inFlightRequests = new Map();
+
+export const invalidateApiCache = (prefix = "") => {
+    if (!prefix) {
+        apiCache.clear();
+        return;
+    }
+    for (const key of apiCache.keys()) {
+        if (key.startsWith(prefix)) {
+            apiCache.delete(key);
+        }
+    }
+};
+
+const fetchWithCacheAndDedup = async (key, fetcher, ttlMs = 20000) => {
+    const cached = apiCache.get(key);
+    if (cached && Date.now() - cached.timestamp < ttlMs) {
+        return cached.data;
+    }
+
+    if (inFlightRequests.has(key)) {
+        return inFlightRequests.get(key);
+    }
+
+    const promise = (async () => {
+        try {
+            const data = await fetcher();
+            apiCache.set(key, { data, timestamp: Date.now() });
+            return data;
+        } catch (err) {
+            console.error(`API request error for ${key}:`, err);
+            return null;
+        } finally {
+            inFlightRequests.delete(key);
+        }
+    })();
+
+    inFlightRequests.set(key, promise);
+    return promise;
+};
+
 export const fetchHealth = async () => {
     const res = await fetch(`${API_BASE_URL}/health`);
     return res.json();
 };
 
 export const fetchCategories = async () => {
-    const res = await fetch(`${API_BASE_URL}/categories`);
-    return res.json();
+    return fetchWithCacheAndDedup("categories", async () => {
+        const res = await fetch(`${API_BASE_URL}/categories`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+    }, 60000);
 };
 
 export const fetchProducts = async (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    const url = query ? `${API_BASE_URL}/products?${query}` : `${API_BASE_URL}/products`;
-    const res = await fetch(url);
-    return res.json();
+    const cacheKey = query ? `products_${query}` : "products_all";
+    return fetchWithCacheAndDedup(cacheKey, async () => {
+        const url = query ? `${API_BASE_URL}/products?${query}` : `${API_BASE_URL}/products`;
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+    }, 20000);
 };
 
 export const fetchProductBySlug = async (slug) => {
-    const res = await fetch(`${API_BASE_URL}/products/${slug}`);
-    if (!res.ok) return null;
-    return res.json();
+    if (!slug) return null;
+    return fetchWithCacheAndDedup(`product_slug_${slug}`, async () => {
+        const res = await fetch(`${API_BASE_URL}/products/${slug}`);
+        if (!res.ok) return null;
+        return res.json();
+    }, 30000);
 };
 
 export const fetchSettings = async () => {
-    const res = await fetch(`${API_BASE_URL}/settings`);
-    if (!res.ok) return {};
-    return res.json();
+    return fetchWithCacheAndDedup("settings", async () => {
+        const res = await fetch(`${API_BASE_URL}/settings`);
+        if (!res.ok) return {};
+        const data = await res.json();
+        return (data && typeof data === "object") ? data : {};
+    }, 60000);
 };
 
 // Blog API Services

@@ -19,15 +19,7 @@ const storeLogo9 = getImageUrl("/media/site/stores-logo-9.svg");
 
 
 const StoreList = () => {
-
-
-     // loading
-     const [loaderStatus, setLoaderStatus] = useState(true);
-     useEffect(() => {
-       setTimeout(() => {
-         setLoaderStatus(false);
-       }, 1500);
-     }, []);
+     const [loaderStatus, setLoaderStatus] = useState(false);
    
   
   return (

@@ -194,6 +194,8 @@ const OrganicProductList = ({ categoryId, limit = 10 }) => {
                                             <img
                                                 src={imgUrl}
                                                 alt={product.name}
+                                                loading="lazy"
+                                                decoding="async"
                                                 className="max-h-full max-w-full object-contain group-hover:scale-110 transition-transform duration-500"
                                                 onError={(e) => {
                                                     e.target.onerror = null;

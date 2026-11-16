@@ -30,13 +30,7 @@ const smartshop = getImageUrl("/media/site/smartshop.png");
 
 
 const AboutUs = () => {
-  // loading
-  const [loaderStatus, setLoaderStatus] = useState(true);
-  useEffect(() => {
-    setTimeout(() => {
-      setLoaderStatus(false);
-    }, 1500);
-  }, []);
+  const [loaderStatus, setLoaderStatus] = useState(false);
 
   return (
     <div>

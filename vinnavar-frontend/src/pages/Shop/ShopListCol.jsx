@@ -74,13 +74,7 @@ const dropdownData = [
 ];
 
 const ProductListCol = () => {
-  // loading
-  const [loaderStatus, setLoaderStatus] = useState(true);
-  useEffect(() => {
-    setTimeout(() => {
-      setLoaderStatus(false);
-    }, 1000);
-  }, []);
+  const [loaderStatus, setLoaderStatus] = useState(false);
 
   function Dropdown() {
     const [openDropdowns, setOpenDropdowns] = useState([]);

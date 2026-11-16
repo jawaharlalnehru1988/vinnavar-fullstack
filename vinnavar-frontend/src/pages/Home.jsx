@@ -85,44 +85,7 @@ const Home = () => {
   const [loaderStatus, setLoaderStatus] = useState(false);
   const slideTimerRef = useRef(null);
   const [isHeroPlaying, setIsHeroPlaying] = useState(true);
-  const [isHeroMuted, setIsHeroMuted] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoaderStatus(false);
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Auto-unmute voice ONLY when active slide is a video and user interacts with the page
-  useEffect(() => {
-    const unmuteActiveVideoOnInteraction = () => {
-      const el = document.getElementById("carouselExampleFade");
-      if (el) {
-        const activeItem = el.querySelector(".carousel-item.active");
-        const vid = activeItem?.querySelector("video");
-        if (vid) {
-          vid.muted = false;
-          vid.volume = 1.0;
-          if (isHeroPlaying) {
-            vid.play().catch(() => {});
-          }
-          setIsHeroMuted(false);
-        }
-      }
-    };
-
-    const events = ["click", "touchstart", "pointerdown", "keydown"];
-    events.forEach((evt) => {
-      window.addEventListener(evt, unmuteActiveVideoOnInteraction, { passive: true });
-    });
-
-    return () => {
-      events.forEach((evt) => {
-        window.removeEventListener(evt, unmuteActiveVideoOnInteraction);
-      });
-    };
-  }, [isHeroPlaying]);
+  const [isHeroMuted, setIsHeroMuted] = useState(true); // Default to muted for comfortable browsing
 
   useEffect(() => {
     const loadCategories = async () => {

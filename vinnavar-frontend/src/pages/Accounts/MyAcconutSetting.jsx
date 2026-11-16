@@ -6,7 +6,7 @@ import ScrollToTop from "../ScrollToTop";
 import { API_BASE_URL } from "../../services/api";
 
 const MyAcconutSetting = () => {
-  const [loaderStatus, setLoaderStatus] = useState(true);
+  const [loaderStatus, setLoaderStatus] = useState(false);
 
   const [currentUser, setCurrentUser] = useState(() => {
     try {

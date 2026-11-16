@@ -21,6 +21,18 @@ const Product = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("Featured");
   const [loading, setLoading] = useState(true);
+  const [mobileCategoryOpen, setMobileCategoryOpen] = useState(false);
+
+  useEffect(() => {
+    if (mobileCategoryOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileCategoryOpen]);
 
   useEffect(() => {
     const catParam = searchParams.get("category");
@@ -187,8 +199,8 @@ const Product = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             
-            {/* Sidebar Column: Categories & Search */}
-            <div className="lg:col-span-1 space-y-6">
+            {/* Sidebar Column: Categories & Search (Desktop Only) */}
+            <div className="hidden lg:block lg:col-span-1 space-y-6">
               
               {/* Categories Card */}
               <div className="bg-white dark:bg-stone-900/85 rounded-3xl p-6 border border-slate-100 dark:border-amber-400/20 shadow-sm space-y-4 backdrop-blur-xs">
@@ -282,38 +294,58 @@ const Product = () => {
             </div>
 
             {/* Main Content Column: Catalog Header & Grid */}
-            <div className="lg:col-span-3 space-y-6">
+            <div className="lg:col-span-3 space-y-4">
               
-              {/* Category Header Banner */}
-              <div className="relative overflow-hidden bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-900 rounded-3xl p-8 text-white shadow-xl">
-                <div className="absolute -right-8 -bottom-8 w-48 h-48 bg-emerald-400/10 rounded-full blur-2xl pointer-events-none"></div>
-                <div className="relative z-10 space-y-2">
-                  <span className="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
-                    {t("catalog_view")}
-                  </span>
-                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                    {selectedCategoryObj
-                      ? (selectedCategoryObj.nameTranslations?.[currentLang] || selectedCategoryObj.name)
-                      : t("all_organic_products")}
-                  </h1>
-                  <p className="text-emerald-100 text-xs sm:text-sm max-w-xl">
-                    {(selectedCategoryObj?.descriptionTranslations?.[currentLang] || selectedCategoryObj?.description) || t("browse_complete_range")}
-                  </p>
-                  <p className="text-emerald-200/80 text-[10px] sm:text-xs max-w-xl italic mt-1">
-                    Disclaimer: Photos are for illustration purposes only. Actual product or results may vary.
-                  </p>
-                </div>
-              </div>
-
               {/* Filter Controls & Products Count Bar */}
-              <div className="bg-white dark:bg-stone-900/85 rounded-2xl p-4 border border-slate-100 dark:border-amber-400/20 shadow-sm flex flex-wrap items-center justify-between gap-4 backdrop-blur-xs">
-                <div className="text-xs font-medium text-slate-600 dark:text-amber-200/80">
-                  {t("showing")} <span className="font-extrabold text-slate-900 dark:text-amber-400">{filteredProducts.length}</span> {t("organic_products_count")}
+              <div className="bg-white dark:bg-stone-900/85 rounded-2xl p-3 sm:p-4 border border-slate-100 dark:border-amber-400/20 shadow-sm flex flex-wrap items-center justify-between gap-3 backdrop-blur-xs">
+                {/* Left Side: Mobile Categories Menu Button & Active Filter Pill */}
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  {/* Dedicated Menu Icon Button on Mobile (Top Left) */}
+                  <button
+                    type="button"
+                    onClick={() => setMobileCategoryOpen(true)}
+                    className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm shadow-emerald-700/20 transition-all active:scale-95 cursor-pointer"
+                    title="Browse Categories"
+                  >
+                    <span className="text-sm">☰</span>
+                    <span>{t("categories", "Categories")}</span>
+                    <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[10px] font-black">
+                      {selectedCategoryObj ? "1" : activeCategories.length}
+                    </span>
+                  </button>
+
+                  {/* Active Category Chip / Badge or All Products Title */}
+                  {selectedCategoryObj ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60">
+                      <span>🌱 {selectedCategoryObj.nameTranslations?.[currentLang] || selectedCategoryObj.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategoryId(null)}
+                        className="w-4 h-4 rounded-full bg-emerald-200/70 dark:bg-emerald-800 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-300 flex items-center justify-center text-[10px] font-black transition-colors"
+                        title="Clear Category Filter"
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ) : (
+                    <h2 className="hidden sm:inline-block font-extrabold text-slate-900 dark:text-amber-100 text-sm sm:text-base">
+                      🌱 {t("all_organic_products", "All Organic Products")}
+                    </h2>
+                  )}
+
+                  <div className="text-xs font-medium text-slate-600 dark:text-amber-200/80 hidden sm:block">
+                    {t("showing")} <span className="font-extrabold text-slate-900 dark:text-amber-400">{filteredProducts.length}</span> {t("organic_products_count")}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                {/* Right Side: Product Count & Sort */}
+                <div className="flex items-center gap-2.5 ml-auto">
+                  <div className="text-xs font-medium text-slate-600 dark:text-amber-200/80 sm:hidden">
+                    <span className="font-extrabold text-slate-900 dark:text-amber-400">{filteredProducts.length}</span> items
+                  </div>
+
                   <select
-                    className="py-2 px-4 bg-slate-50 dark:bg-stone-800/90 border border-slate-200 dark:border-amber-400/25 rounded-xl text-xs font-bold text-slate-800 dark:text-amber-100 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                    className="py-2 px-3 sm:px-4 bg-slate-50 dark:bg-stone-800/90 border border-slate-200 dark:border-amber-400/25 rounded-xl text-xs font-bold text-slate-800 dark:text-amber-100 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
                   >
@@ -322,6 +354,39 @@ const Product = () => {
                     <option value="High to Low">{t("price_high_low")}</option>
                   </select>
                 </div>
+              </div>
+
+              {/* Quick Horizontal Scrollable Category Pills on Mobile */}
+              <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryId(null)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
+                    selectedCategoryId === null
+                      ? "bg-emerald-700 text-white shadow-xs"
+                      : "bg-white dark:bg-stone-800 text-slate-700 dark:text-amber-100 border border-slate-200 dark:border-stone-700 hover:bg-slate-50"
+                  }`}
+                >
+                  🌱 {t("all_categories", "All")}
+                </button>
+                {activeCategories.map((cat) => {
+                  const isSelected = selectedCategoryId === cat.id;
+                  const catName = cat.nameTranslations?.[currentLang] || cat.name;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategoryId(cat.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
+                        isSelected
+                          ? "bg-emerald-700 text-white shadow-xs"
+                          : "bg-white dark:bg-stone-800 text-slate-700 dark:text-amber-100 border border-slate-200 dark:border-stone-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {catName}
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Products Grid */}
@@ -333,10 +398,10 @@ const Product = () => {
                   
                   <div className="space-y-2 max-w-xl mx-auto">
                     <h3 className="font-extrabold text-slate-900 dark:text-amber-100 text-lg sm:text-xl">
-                      Products are being updated in Admin side. kindly contact Owner
+                      New stock arriving soon for this category!
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-500 dark:text-amber-200/70 font-medium">
-                      We are currently populating products for <span className="font-bold text-emerald-700 dark:text-emerald-400">{(selectedCategoryObj?.nameTranslations?.[currentLang] || selectedCategoryObj?.name) || "this category"}</span>. For instant queries or bulk availability, please contact the store owner directly.
+                      We are currently refreshing our harvest selection for <span className="font-bold text-emerald-700 dark:text-emerald-400">{(selectedCategoryObj?.nameTranslations?.[currentLang] || selectedCategoryObj?.name) || "this category"}</span>. For instant queries or bulk availability, feel free to contact us directly.
                     </p>
                   </div>
 
@@ -408,6 +473,8 @@ const Product = () => {
                               <img
                                 src={imgUrl}
                                 alt={product.nameTranslations?.[currentLang] || product.name}
+                                loading="lazy"
+                                decoding="async"
                                 className="max-h-full max-w-full object-contain group-hover:scale-110 transition-transform duration-500"
                                 onError={(e) => {
                                   e.target.onerror = null;
@@ -515,10 +582,145 @@ const Product = () => {
                 </div>
               )}
 
+              <p className="text-[10px] sm:text-xs text-slate-400 dark:text-stone-500 italic text-center pt-2">
+                Disclaimer: Photos are for illustration purposes only. Actual product or results may vary.
+              </p>
+
             </div>
 
           </div>
+        </div>
+      )}
 
+      {/* Mobile Categories Slide-Out Drawer */}
+      {mobileCategoryOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs animate-backdrop-in"
+            onClick={() => setMobileCategoryOpen(false)}
+          />
+
+          {/* Drawer Panel */}
+          <div className="relative w-full max-w-xs sm:max-w-sm bg-white dark:bg-stone-900 h-full shadow-2xl flex flex-col z-10 animate-drawer-in">
+            {/* Drawer Header */}
+            <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-stone-800 flex items-center justify-between bg-emerald-800 text-white">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl">📂</span>
+                <div>
+                  <h3 className="font-extrabold text-sm sm:text-base leading-tight">
+                    {t("categories", "Categories")}
+                  </h3>
+                  <p className="text-[10px] text-emerald-200">
+                    {activeCategories.length} {t("organic_categories", "Categories available")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileCategoryOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-sm font-bold transition-all active:scale-90 cursor-pointer"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Search Input inside Mobile Drawer */}
+            <div className="p-3.5 border-b border-slate-100 dark:border-stone-800 bg-slate-50 dark:bg-stone-800/50">
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
+                <input
+                  type="text"
+                  className="w-full pl-8 pr-8 py-2 bg-white dark:bg-stone-900 border border-slate-200 dark:border-stone-700 rounded-xl text-slate-900 dark:text-amber-100 text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none"
+                  placeholder={t("search_placeholder", "Search products...")}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                    onClick={() => setSearchTerm("")}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Categories List */}
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-1.5 scrollbar-thin">
+              <button
+                type="button"
+                className={`w-full text-left px-4 py-3 rounded-2xl text-xs font-bold transition-all flex items-center justify-between ${
+                  selectedCategoryId === null
+                    ? "bg-emerald-700 text-white shadow-md shadow-emerald-700/20"
+                    : "text-slate-700 dark:text-amber-100 hover:bg-emerald-50 dark:hover:bg-stone-800 hover:text-emerald-700"
+                }`}
+                onClick={() => {
+                  setSelectedCategoryId(null);
+                  setMobileCategoryOpen(false);
+                }}
+              >
+                <span className="flex items-center gap-2">
+                  <span>🌱</span>
+                  <span>{t("all_categories", "All Categories")}</span>
+                </span>
+                {selectedCategoryId === null && (
+                  <span className="text-xs">✓</span>
+                )}
+              </button>
+
+              {activeCategories.map((cat) => {
+                const isSelected = selectedCategoryId === cat.id;
+                const catName = cat.nameTranslations?.[currentLang] || cat.name;
+                return (
+                  <button
+                    type="button"
+                    key={cat.id}
+                    className={`w-full text-left px-4 py-3 rounded-2xl text-xs font-bold transition-all flex items-center justify-between ${
+                      isSelected
+                        ? "bg-emerald-700 text-white shadow-md shadow-emerald-700/20"
+                        : "text-slate-700 dark:text-amber-100 hover:bg-emerald-50 dark:hover:bg-stone-800 hover:text-emerald-700"
+                    }`}
+                    onClick={() => {
+                      setSelectedCategoryId(cat.id);
+                      setMobileCategoryOpen(false);
+                    }}
+                  >
+                    <span className="truncate pr-2">{catName}</span>
+                    {isSelected && (
+                      <span className="text-xs shrink-0">✓</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Drawer Footer */}
+            <div className="p-3.5 border-t border-slate-100 dark:border-stone-800 bg-slate-50 dark:bg-stone-900 flex items-center gap-2">
+              {selectedCategoryId !== null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategoryId(null);
+                    setMobileCategoryOpen(false);
+                  }}
+                  className="flex-1 py-2 text-xs font-bold text-slate-700 dark:text-amber-200 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl hover:bg-slate-100"
+                >
+                  Reset Filter
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setMobileCategoryOpen(false)}
+                className="flex-1 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-sm"
+              >
+                View Products ({filteredProducts.length})
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

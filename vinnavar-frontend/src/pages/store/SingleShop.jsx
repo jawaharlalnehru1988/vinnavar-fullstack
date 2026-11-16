@@ -18,13 +18,7 @@ const product9 = getImageUrl("/media/site/category-snack-munchies.jpg");
 const product10 = getImageUrl("/media/site/category-tea-coffee-drinks.jpg");
 const graphics = getImageUrl("/media/site/store-graphics.svg");
 const SingleShop = () => {
-  // loading
-  const [loaderStatus, setLoaderStatus] = useState(true);
-  useEffect(() => {
-    setTimeout(() => {
-      setLoaderStatus(false);
-    }, 1500);
-  }, []);
+  const [loaderStatus, setLoaderStatus] = useState(false);
 
   return (
     <div>

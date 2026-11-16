@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 
 const ThemeContext = createContext({
-  theme: "dark",
-  isDark: true,
+  theme: "light",
+  isDark: false,
   toggleTheme: () => {},
   setTheme: () => {},
 });
@@ -17,7 +17,7 @@ export const ThemeProvider = ({ children }) => {
     } catch (e) {
       console.warn("Could not read theme preference from localStorage", e);
     }
-    return "dark"; // Dark mode is default
+    return "light"; // Light mode is default
   });
 
   const isDark = theme === "dark";

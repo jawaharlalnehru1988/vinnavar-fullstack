@@ -8,6 +8,8 @@ const AdminProducts = ({ products, categories, loadData }) => {
     const [uploadingImage, setUploadingImage] = useState(false);
     const [uploadingVideo, setUploadingVideo] = useState(false);
     const [productDisplayOrderInputs, setProductDisplayOrderInputs] = useState({});
+    const [draggedImageIndex, setDraggedImageIndex] = useState(null);
+    const [dragOverImageIndex, setDragOverImageIndex] = useState(null);
 
     const [productForm, setProductForm] = useState({
         name: "",
@@ -52,6 +54,8 @@ const AdminProducts = ({ products, categories, loadData }) => {
 
     const resetProductForm = () => {
         setEditingProductId(null);
+        setDraggedImageIndex(null);
+        setDragOverImageIndex(null);
         setProductForm({
             name: "",
             slug: "",
@@ -78,9 +82,15 @@ const AdminProducts = ({ products, categories, loadData }) => {
 
     const handleEditProduct = (prod) => {
         setEditingProductId(prod.id);
-        const initialImages = (Array.isArray(prod.imageUrls) && prod.imageUrls.length > 0)
-            ? prod.imageUrls
+        setDraggedImageIndex(null);
+        setDragOverImageIndex(null);
+        let initialImages = (Array.isArray(prod.imageUrls) && prod.imageUrls.length > 0)
+            ? [...prod.imageUrls]
             : (prod.imageUrl ? [prod.imageUrl] : []);
+
+        if (prod.imageUrl && !initialImages.includes(prod.imageUrl)) {
+            initialImages.unshift(prod.imageUrl);
+        }
 
         const rawVariants = Array.isArray(prod.variants) && prod.variants.length > 0
             ? prod.variants.map((v) => ({
@@ -284,8 +294,96 @@ const AdminProducts = ({ products, categories, loadData }) => {
         }
     };
 
+    const handleReorderImage = (fromIndex, toIndex) => {
+        if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+        setProductForm((prev) => {
+            const list = [...(prev.imageUrls || [])];
+            if (fromIndex >= list.length || toIndex >= list.length) return prev;
+            const [movedItem] = list.splice(fromIndex, 1);
+            list.splice(toIndex, 0, movedItem);
+            return {
+                ...prev,
+                imageUrls: list,
+                imageUrl: list[0] || ""
+            };
+        });
+    };
+
+    const handleImageDragStart = (e, index) => {
+        try {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", index.toString());
+        } catch (err) {}
+        setDraggedImageIndex(index);
+    };
+
+    const handleImageDragOver = (e, index) => {
+        e.preventDefault();
+        try {
+            e.dataTransfer.dropEffect = "move";
+        } catch (err) {}
+        if (dragOverImageIndex !== index) {
+            setDragOverImageIndex(index);
+        }
+    };
+
+    const handleImageDragEnter = (e, index) => {
+        e.preventDefault();
+        if (dragOverImageIndex !== index) {
+            setDragOverImageIndex(index);
+        }
+    };
+
+    const handleImageDragLeave = (e, index) => {
+        if (dragOverImageIndex === index) {
+            setDragOverImageIndex(null);
+        }
+    };
+
+    const handleImageDrop = (e, targetIndex) => {
+        e.preventDefault();
+        let sourceIndex = draggedImageIndex;
+        if (sourceIndex == null) {
+            try {
+                const dataVal = e.dataTransfer.getData("text/plain");
+                sourceIndex = parseInt(dataVal, 10);
+            } catch (err) {}
+        }
+        if (sourceIndex != null && !isNaN(sourceIndex) && sourceIndex !== targetIndex) {
+            handleReorderImage(sourceIndex, targetIndex);
+        }
+        setDraggedImageIndex(null);
+        setDragOverImageIndex(null);
+    };
+
+    const handleImageDragEnd = () => {
+        setDraggedImageIndex(null);
+        setDragOverImageIndex(null);
+    };
+
+    const handleMoveImageLeft = (index) => {
+        if (index > 0) {
+            handleReorderImage(index, index - 1);
+        }
+    };
+
+    const handleMoveImageRight = (index) => {
+        const total = (productForm.imageUrls || []).length;
+        if (index < total - 1) {
+            handleReorderImage(index, index + 1);
+        }
+    };
+
     const handleSetPrimaryImage = (url) => {
-        setProductForm((prev) => ({ ...prev, imageUrl: url }));
+        setProductForm((prev) => {
+            const list = (prev.imageUrls || []).filter((u) => u !== url);
+            const reordered = [url, ...list];
+            return {
+                ...prev,
+                imageUrl: url,
+                imageUrls: reordered
+            };
+        });
     };
 
     const handleRemoveImage = (index) => {
@@ -892,35 +990,151 @@ const AdminProducts = ({ products, categories, loadData }) => {
                                     {uploadingImage && <p className="text-xs text-emerald-600 font-bold mt-1">Uploading images...</p>}
                                 </div>
 
-                                {/* Image Previews */}
+                                {/* Image Previews with Drag-and-Drop & Sequence Display */}
                                 {productForm.imageUrls && productForm.imageUrls.length > 0 && (
-                                    <div className="flex flex-wrap gap-2 pt-2">
-                                        {productForm.imageUrls.map((url, idx) => {
-                                            const isPrimary = productForm.imageUrl === url;
-                                            return (
-                                                <div key={idx} className={`relative border p-1 rounded-xl bg-white text-center w-24 ${isPrimary ? "border-2 border-emerald-600" : "border-slate-200"}`}>
-                                                    <img src={getImageUrl(url)} alt={`Media ${idx}`} className="w-full h-16 object-cover rounded-lg" />
-                                                    {isPrimary ? (
-                                                        <span className="absolute top-1 left-1 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">Main</span>
-                                                    ) : (
-                                                        <button
-                                                            type="button"
-                                                            className="text-[10px] text-emerald-700 font-bold hover:underline mt-1 block w-full text-center"
-                                                            onClick={() => handleSetPrimaryImage(url)}
-                                                        >
-                                                            Set Main
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        type="button"
-                                                        className="absolute top-1 right-1 bg-rose-600 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold"
-                                                        onClick={() => handleRemoveImage(idx)}
+                                    <div className="space-y-2 pt-1">
+                                        <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-0.5">
+                                            <span className="flex items-center gap-1.5 text-emerald-800 font-bold">
+                                                <span>📸</span> {productForm.imageUrls.length} Photo{productForm.imageUrls.length > 1 ? "s" : ""} Attached
+                                            </span>
+                                            <span className="text-[11px] text-slate-400">
+                                                Drag to reorder • Position #1 is Main Photo
+                                            </span>
+                                        </div>
+
+                                        <div className="p-2.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl text-[11px] text-emerald-900 flex items-start gap-2">
+                                            <span className="text-sm">💡</span>
+                                            <p className="m-0 leading-tight">
+                                                <b>Swappable Photo Gallery:</b> Click &amp; drag any card to swap order, or click the <b>◀ ▶</b> buttons. The order set here will be preserved and reflected in the customer storefront gallery.
+                                            </p>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pt-1">
+                                            {productForm.imageUrls.map((url, idx) => {
+                                                const isPrimary = idx === 0 || productForm.imageUrl === url;
+                                                const isDragging = draggedImageIndex === idx;
+                                                const isDragOver = dragOverImageIndex === idx && !isDragging;
+
+                                                return (
+                                                    <div
+                                                        key={`${url}-${idx}`}
+                                                        draggable
+                                                        onDragStart={(e) => handleImageDragStart(e, idx)}
+                                                        onDragOver={(e) => handleImageDragOver(e, idx)}
+                                                        onDragEnter={(e) => handleImageDragEnter(e, idx)}
+                                                        onDragLeave={(e) => handleImageDragLeave(e, idx)}
+                                                        onDrop={(e) => handleImageDrop(e, idx)}
+                                                        onDragEnd={handleImageDragEnd}
+                                                        className={`relative group rounded-xl p-2 border transition-all duration-200 select-none flex flex-col justify-between ${
+                                                            isDragging
+                                                                ? "opacity-40 border-dashed border-emerald-500 bg-emerald-50/40 scale-95"
+                                                                : isDragOver
+                                                                ? "ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50 shadow-md scale-105"
+                                                                : isPrimary
+                                                                ? "border-2 border-emerald-600 bg-emerald-50/20 shadow-xs"
+                                                                : "border-slate-200 bg-white hover:border-slate-300 shadow-2xs"
+                                                        }`}
+                                                        style={{ cursor: "grab" }}
                                                     >
-                                                        &times;
-                                                    </button>
-                                                </div>
-                                            );
-                                        })}
+                                                        {/* Top Ribbon: Sequence Badge & Delete Button */}
+                                                        <div className="flex items-center justify-between gap-1 mb-1.5">
+                                                            <div className="flex items-center gap-1">
+                                                                <span
+                                                                    className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                                                                        idx === 0
+                                                                            ? "bg-emerald-600 text-white shadow-2xs"
+                                                                            : "bg-slate-700 text-white"
+                                                                    }`}
+                                                                    title={idx === 0 ? "Main storefront image" : `Position ${idx + 1}`}
+                                                                >
+                                                                    #{idx + 1}{idx === 0 ? " Main" : ""}
+                                                                </span>
+                                                                <span className="text-slate-400 text-xs cursor-grab active:cursor-grabbing" title="Drag to reorder">
+                                                                    ⠿
+                                                                </span>
+                                                            </div>
+
+                                                            <button
+                                                                type="button"
+                                                                className="w-5 h-5 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center text-xs font-black transition-colors"
+                                                                title="Delete this image"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleRemoveImage(idx);
+                                                                }}
+                                                            >
+                                                                &times;
+                                                            </button>
+                                                        </div>
+
+                                                        {/* Thumbnail Preview */}
+                                                        <div className="relative w-full h-24 rounded-lg overflow-hidden bg-slate-100 border border-slate-100 flex items-center justify-center">
+                                                            <img
+                                                                src={getImageUrl(url)}
+                                                                alt={`${productForm.name || "Media"} ${idx + 1}`}
+                                                                className="w-full h-full object-cover pointer-events-none"
+                                                                onError={(e) => {
+                                                                    e.target.onerror = null;
+                                                                    e.target.src = "/media/placeholder.png";
+                                                                }}
+                                                            />
+                                                            {isDragOver && (
+                                                                <div className="absolute inset-0 bg-emerald-600/20 backdrop-blur-[1px] flex items-center justify-center text-emerald-900 font-extrabold text-[11px] rounded-lg">
+                                                                    Drop Here ↷
+                                                                </div>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Quick Reorder Controls (Arrow buttons + Set Main) */}
+                                                        <div className="mt-2 pt-1 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                                                            <button
+                                                                type="button"
+                                                                disabled={idx === 0}
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleMoveImageLeft(idx);
+                                                                }}
+                                                                title="Move Left"
+                                                                className="w-6 h-6 rounded flex items-center justify-center font-bold text-slate-600 hover:bg-slate-100 hover:text-emerald-700 disabled:opacity-25 disabled:cursor-not-allowed"
+                                                            >
+                                                                ◀
+                                                            </button>
+
+                                                            {idx !== 0 ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleSetPrimaryImage(url);
+                                                                    }}
+                                                                    title="Move to #1 Main position"
+                                                                    className="text-[10px] text-emerald-700 font-bold hover:underline px-1 py-0.5"
+                                                                >
+                                                                    Set Main
+                                                                </button>
+                                                            ) : (
+                                                                <span className="text-[10px] text-emerald-800 font-extrabold">
+                                                                    Primary
+                                                                </span>
+                                                            )}
+
+                                                            <button
+                                                                type="button"
+                                                                disabled={idx === productForm.imageUrls.length - 1}
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleMoveImageRight(idx);
+                                                                }}
+                                                                title="Move Right"
+                                                                className="w-6 h-6 rounded flex items-center justify-center font-bold text-slate-600 hover:bg-slate-100 hover:text-emerald-700 disabled:opacity-25 disabled:cursor-not-allowed"
+                                                            >
+                                                                ▶
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 )}
 

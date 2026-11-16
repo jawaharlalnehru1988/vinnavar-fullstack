@@ -5,7 +5,7 @@ import Swal from "sweetalert2";
 import ScrollToTop from "../ScrollToTop";
 
 const MyAcconutNotification = () => {
-  const [loaderStatus, setLoaderStatus] = useState(true);
+  const [loaderStatus, setLoaderStatus] = useState(false);
 
   const currentUser = (() => {
     try {
