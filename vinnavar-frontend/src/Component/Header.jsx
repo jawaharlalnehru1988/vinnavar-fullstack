@@ -1,7 +1,7 @@
 import { API_BASE_URL, fetchSettings, getImageUrl, customerLogin, customerRegister, customerForgotPassword, customerGoogleLogin, getCartId, getWishlistId, mergeCart, mergeWishlist, fetchProducts, fetchCategories } from "../services/api";
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { GoogleLogin } from "@react-oauth/google";
+import { GoogleLogin, useGoogleOneTapLogin } from "@react-oauth/google";
 import Swal from "sweetalert2";
 import { useTranslation } from "react-i18next";
 import { LANGUAGES } from "../i18n";
@@ -347,6 +347,7 @@ const Header = () => {
     localStorage.removeItem("vinnavar_cart_id");
     localStorage.removeItem("vinnavar_wishlist_id");
     setCurrentUser(null);
+    setOneTapPurchaseIntent(false);
     setCart({ items: [], totalItemCount: 0, subtotal: 0 });
     setWishlistCount(0);
     window.dispatchEvent(new Event("userAuthChanged"));
@@ -407,6 +408,19 @@ const Header = () => {
   };
 
   const [cartBouncing, setCartBouncing] = useState(false);
+  const [oneTapPurchaseIntent, setOneTapPurchaseIntent] = useState(false);
+
+  const isPurchaseRoute =
+    location.pathname.toLowerCase() === "/productcart" ||
+    location.pathname.toLowerCase() === "/productcheckout";
+
+  useGoogleOneTapLogin({
+    onSuccess: handleGoogleSuccess,
+    onError: () => {},
+    disabled:
+      Boolean(currentUser || localStorage.getItem("vinnavar_customer_token")) ||
+      (!oneTapPurchaseIntent && !isPurchaseRoute),
+  });
 
   useEffect(() => {
     fetchCart();
@@ -420,7 +434,14 @@ const Header = () => {
       setTimeout(() => setCartBouncing(false), 800);
     };
 
+    const handlePurchaseIntent = () => {
+      if (!localStorage.getItem("vinnavar_customer_token")) {
+        setOneTapPurchaseIntent(true);
+      }
+    };
+
     window.addEventListener("cartUpdated", handleCartUpdated);
+    window.addEventListener("purchaseIntent", handlePurchaseIntent);
     const interval = setInterval(() => {
       fetchCart();
       fetchWishlistCount();
@@ -428,6 +449,7 @@ const Header = () => {
 
     return () => {
       window.removeEventListener("cartUpdated", handleCartUpdated);
+      window.removeEventListener("purchaseIntent", handlePurchaseIntent);
       clearInterval(interval);
     };
   }, []);
@@ -1221,7 +1243,7 @@ const Header = () => {
                       onError={() => {
                         Swal.fire("Google Sign In", "Google Sign In popup was closed or cancelled.", "info");
                       }}
-                      useOneTap={!currentUser && !localStorage.getItem("vinnavar_customer_token")}
+                      useOneTap={false}
                       shape="pill"
                       theme="outline"
                       size="large"

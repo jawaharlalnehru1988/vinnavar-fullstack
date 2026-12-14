@@ -79,6 +79,7 @@ const ProductWishList = () => {
 
       if (response.ok) {
         window.dispatchEvent(new Event("cartUpdated"));
+        window.dispatchEvent(new Event("purchaseIntent"));
         Swal.fire({
           icon: "success",
           title: "Added to Organic Cart",

@@ -106,6 +106,7 @@ const Product = () => {
 
       if (response.ok) {
         window.dispatchEvent(new Event("cartUpdated"));
+        window.dispatchEvent(new Event("purchaseIntent"));
         const prodName = product.nameTranslations?.[currentLang] || product.name;
         Swal.fire({
           icon: "success",

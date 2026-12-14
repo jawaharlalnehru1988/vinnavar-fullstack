@@ -420,6 +420,7 @@ const ProductDetails = () => {
 
             if (res.ok) {
                 window.dispatchEvent(new Event("cartUpdated"));
+                window.dispatchEvent(new Event("purchaseIntent"));
                 if (buyNow) {
                     navigate("/ProductCheckOut");
                 } else {
